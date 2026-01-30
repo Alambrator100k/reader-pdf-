@@ -1,0 +1,1177 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>كتاب PDF - القائمة الجانبية تعمل</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <style>
+        /* إعادة الضبط */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        html, body {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #f5f5f5;
+        }
+
+        /* شاشة الرفع */
+        #uploadScreen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            z-index: 1000;
+        }
+
+        .upload-card {
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            max-width: 500px;
+            width: 100%;
+            text-align: center;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.2);
+        }
+
+        .upload-icon {
+            font-size: 80px;
+            color: #667eea;
+            margin-bottom: 20px;
+        }
+
+        .upload-title {
+            font-size: 28px;
+            color: #333;
+            margin-bottom: 10px;
+            font-weight: bold;
+        }
+
+        .upload-subtitle {
+            color: #666;
+            margin-bottom: 30px;
+            line-height: 1.6;
+        }
+
+        .upload-btn {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            border-radius: 50px;
+            font-size: 18px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            transition: all 0.3s;
+        }
+
+        .upload-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.3);
+        }
+
+        .file-input {
+            display: none;
+        }
+
+        /* شاشة القارئ */
+        #readerScreen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: none;
+            flex-direction: column;
+        }
+
+        /* Header */
+        .header {
+            height: 70px;
+            background: white;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 25px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            z-index: 100;
+        }
+
+        .header-title {
+            font-size: 20px;
+            font-weight: bold;
+            color: #333;
+            max-width: 300px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .header-controls {
+            display: flex;
+            gap: 15px;
+        }
+
+        .icon-btn {
+            width: 50px;
+            height: 50px;
+            border-radius: 12px;
+            background: #f8f9fa;
+            border: none;
+            color: #555;
+            font-size: 20px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+        }
+
+        .icon-btn:hover {
+            background: #667eea;
+            color: white;
+            transform: scale(1.05);
+        }
+
+        /* منطقة الصفحات */
+        .pages-area {
+            flex: 1;
+            overflow: auto;
+            background: #e9ecef;
+            padding: 20px;
+        }
+
+        .page-container {
+            max-width: 900px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+            margin-bottom: 30px;
+        }
+
+        .page-canvas {
+            width: 100%;
+            display: block;
+        }
+
+        .page-number {
+            padding: 15px;
+            background: #f8f9fa;
+            text-align: center;
+            color: #667eea;
+            font-weight: bold;
+            font-size: 16px;
+        }
+
+        /* Footer */
+        .footer {
+            height: 80px;
+            background: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 20px;
+            padding: 0 20px;
+            box-shadow: 0 -2px 10px rgba(0,0,0,0.1);
+        }
+
+        .nav-btn {
+            padding: 12px 30px;
+            border-radius: 10px;
+            background: #667eea;
+            color: white;
+            border: none;
+            font-size: 16px;
+            font-weight: 500;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            transition: all 0.3s;
+            min-width: 120px;
+            justify-content: center;
+        }
+
+        .nav-btn:hover {
+            background: #5a6fd8;
+            transform: translateY(-2px);
+        }
+
+        /* إصلاح القائمة الجانبية */
+        .sidebar-container {
+            position: fixed;
+            top: 0;
+            right: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 2000;
+            display: none;
+        }
+
+        .sidebar-backdrop {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(5px);
+        }
+
+        .sidebar {
+            position: absolute;
+            top: 0;
+            right: 0;
+            width: 350px;
+            height: 100%;
+            background: white;
+            box-shadow: -5px 0 30px rgba(0,0,0,0.2);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .sidebar-header {
+            padding: 25px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .sidebar-title {
+            font-size: 24px;
+            font-weight: bold;
+        }
+
+        .close-btn {
+            width: 40px;
+            height: 40px;
+            border-radius: 10px;
+            background: rgba(255, 255, 255, 0.2);
+            border: none;
+            color: white;
+            font-size: 20px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .close-btn:hover {
+            background: rgba(255, 255, 255, 0.3);
+        }
+
+        .sidebar-content {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+        }
+
+        /* أقسام القائمة */
+        .menu-section {
+            margin-bottom: 30px;
+        }
+
+        .section-title {
+            font-size: 18px;
+            color: #667eea;
+            font-weight: 600;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #f0f0f0;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        /* الثيمات - إصلاح */
+        .themes-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+        }
+
+        .theme-btn {
+            height: 80px;
+            border-radius: 10px;
+            cursor: pointer;
+            border: 3px solid transparent;
+            transition: all 0.3s;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .theme-btn:hover {
+            transform: translateY(-3px);
+        }
+
+        .theme-btn.active {
+            border-color: #667eea;
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.2);
+        }
+
+        .theme-btn.active::after {
+            content: '✓';
+            position: absolute;
+            top: 5px;
+            left: 5px;
+            background: #667eea;
+            color: white;
+            width: 25px;
+            height: 25px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+        }
+
+        /* أزرار القائمة - إصلاح */
+        .menu-btn {
+            width: 100%;
+            padding: 16px 20px;
+            background: #f8f9fa;
+            border: none;
+            border-radius: 10px;
+            color: #333;
+            font-size: 16px;
+            text-align: right;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 10px;
+            transition: all 0.3s;
+        }
+
+        .menu-btn:hover {
+            background: #667eea;
+            color: white;
+            transform: translateX(-5px);
+        }
+
+        .menu-btn i {
+            font-size: 20px;
+        }
+
+        /* الإحصائيات */
+        .stats-box {
+            background: #f8f9fa;
+            border-radius: 12px;
+            padding: 20px;
+            margin-top: 20px;
+        }
+
+        .stat-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 0;
+            border-bottom: 1px solid #e9ecef;
+        }
+
+        .stat-item:last-child {
+            border-bottom: none;
+        }
+
+        .stat-label {
+            color: #666;
+            font-size: 14px;
+        }
+
+        .stat-value {
+            color: #667eea;
+            font-weight: bold;
+            font-size: 16px;
+        }
+
+        /* Loader */
+        .loader {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(255, 255, 255, 0.95);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 3000;
+            flex-direction: column;
+        }
+
+        .spinner {
+            width: 60px;
+            height: 60px;
+            border: 5px solid #f3f3f3;
+            border-top: 5px solid #667eea;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .loading-text {
+            margin-top: 20px;
+            font-size: 18px;
+            color: #333;
+            font-weight: 500;
+        }
+
+        /* Notifications */
+        .notification {
+            position: fixed;
+            bottom: 100px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0, 0, 0, 0.9);
+            color: white;
+            padding: 15px 30px;
+            border-radius: 10px;
+            font-size: 16px;
+            z-index: 4000;
+            animation: slideUp 0.3s ease;
+            max-width: 90%;
+            text-align: center;
+            backdrop-filter: blur(10px);
+        }
+
+        @keyframes slideUp {
+            from { transform: translateX(-50%) translateY(30px); opacity: 0; }
+            to { transform: translateX(-50%) translateY(0); opacity: 1; }
+        }
+
+        /* Night Mode */
+        .night-mode {
+            background: #121212 !important;
+            color: #fff !important;
+        }
+
+        .night-mode .header,
+        .night-mode .footer {
+            background: #1e1e1e !important;
+        }
+
+        .night-mode .page-container {
+            background: #2d2d2d !important;
+        }
+
+        .night-mode .sidebar {
+            background: #1e1e1e !important;
+            color: #fff !important;
+        }
+
+        .night-mode .menu-btn {
+            background: #2d2d2d !important;
+            color: #fff !important;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .header {
+                height: 60px;
+                padding: 0 15px;
+            }
+            
+            .header-title {
+                font-size: 16px;
+                max-width: 200px;
+            }
+            
+            .icon-btn {
+                width: 45px;
+                height: 45px;
+                font-size: 18px;
+            }
+            
+            .footer {
+                height: 70px;
+            }
+            
+            .nav-btn {
+                padding: 10px 20px;
+                font-size: 14px;
+                min-width: 100px;
+            }
+            
+            .sidebar {
+                width: 85%;
+            }
+            
+            .themes-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+            
+            .theme-btn {
+                height: 70px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Upload Screen -->
+    <div id="uploadScreen">
+        <div class="upload-card">
+            <div class="upload-icon">
+                <i class="fas fa-book-open"></i>
+            </div>
+            <h1 class="upload-title">كتاب PDF - القائمة تعمل</h1>
+            <p class="upload-subtitle">
+                قارئ PDF متكامل مع قائمة جانبية تعمل بكامل طاقتها
+            </p>
+            <button class="upload-btn" id="uploadBtn">
+                <i class="fas fa-cloud-upload-alt"></i>
+                اختر ملف PDF
+            </button>
+            <input type="file" id="fileInput" class="file-input" accept=".pdf">
+        </div>
+    </div>
+
+    <!-- Reader Screen -->
+    <div id="readerScreen">
+        <!-- Header -->
+        <div class="header">
+            <div class="header-title" id="bookTitle">كتاب PDF</div>
+            <div class="header-controls">
+                <button class="icon-btn" id="nightModeBtn">
+                    <i class="fas fa-moon"></i>
+                </button>
+                <button class="icon-btn" id="menuBtn">
+                    <i class="fas fa-bars"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- Pages Area -->
+        <div class="pages-area" id="pagesArea">
+            <div id="pagesContainer"></div>
+        </div>
+
+        <!-- Footer -->
+        <div class="footer">
+            <button class="nav-btn" id="prevBtn">
+                <i class="fas fa-chevron-right"></i>
+                السابق
+            </button>
+            <button class="nav-btn" id="jumpBtn">
+                <i class="fas fa-search"></i>
+                انتقل إلى
+            </button>
+            <button class="nav-btn" id="nextBtn">
+                <i class="fas fa-chevron-left"></i>
+                التالي
+            </button>
+        </div>
+    </div>
+
+    <!-- Sidebar - Fixed Structure -->
+    <div class="sidebar-container" id="sidebarContainer">
+        <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+        <div class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <div class="sidebar-title">القائمة الجانبية</div>
+                <button class="close-btn" id="closeSidebar">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            
+            <div class="sidebar-content">
+                <!-- Themes Section -->
+                <div class="menu-section">
+                    <div class="section-title">
+                        <i class="fas fa-palette"></i>
+                        الثيمات
+                    </div>
+                    <div class="themes-grid">
+                        <div class="theme-btn active" style="background: linear-gradient(135deg, #667eea, #764ba2);" data-theme="blue"></div>
+                        <div class="theme-btn" style="background: linear-gradient(135deg, #121212, #333333);" data-theme="dark"></div>
+                        <div class="theme-btn" style="background: linear-gradient(135deg, #ff6b6b, #ff8e8e);" data-theme="red"></div>
+                        <div class="theme-btn" style="background: linear-gradient(135deg, #51cf66, #94d82d);" data-theme="green"></div>
+                        <div class="theme-btn" style="background: linear-gradient(135deg, #22b8cf, #3bc9db);" data-theme="cyan"></div>
+                        <div class="theme-btn" style="background: linear-gradient(135deg, #cc5de8, #da77f2);" data-theme="purple"></div>
+                    </div>
+                </div>
+
+                <!-- Tools Section -->
+                <div class="menu-section">
+                    <div class="section-title">
+                        <i class="fas fa-tools"></i>
+                        الأدوات
+                    </div>
+                    <button class="menu-btn" id="zoomInMenuBtn">
+                        <span>تكبير النص</span>
+                        <i class="fas fa-search-plus"></i>
+                    </button>
+                    <button class="menu-btn" id="zoomOutMenuBtn">
+                        <span>تصغير النص</span>
+                        <i class="fas fa-search-minus"></i>
+                    </button>
+                    <button class="menu-btn" id="bookmarkMenuBtn">
+                        <span>إضافة علامة</span>
+                        <i class="fas fa-bookmark"></i>
+                    </button>
+                    <button class="menu-btn" id="fullscreenMenuBtn">
+                        <span>ملء الشاشة</span>
+                        <i class="fas fa-expand"></i>
+                    </button>
+                </div>
+
+                <!-- Export Section -->
+                <div class="menu-section">
+                    <div class="section-title">
+                        <i class="fas fa-download"></i>
+                        التصدير
+                    </div>
+                    <button class="menu-btn" id="savePageMenuBtn">
+                        <span>حفظ الصفحة</span>
+                        <i class="fas fa-camera"></i>
+                    </button>
+                    <button class="menu-btn" id="printMenuBtn">
+                        <span>طباعة</span>
+                        <i class="fas fa-print"></i>
+                    </button>
+                </div>
+
+                <!-- Stats Section -->
+                <div class="stats-box">
+                    <div class="stat-item">
+                        <span class="stat-label">الصفحة الحالية:</span>
+                        <span class="stat-value" id="currentPageStat">1</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-label">إجمالي الصفحات:</span>
+                        <span class="stat-value" id="totalPagesStat">0</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-label">مستوى التكبير:</span>
+                        <span class="stat-value" id="zoomLevelStat">100%</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-label">حجم الملف:</span>
+                        <span class="stat-value" id="fileSizeStat">0 MB</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Loader -->
+    <div class="loader" id="loader">
+        <div class="spinner"></div>
+        <div class="loading-text" id="loadingText">جاري تحميل الكتاب...</div>
+    </div>
+
+    <script>
+        // Initialize App State
+        const app = {
+            pdf: null,
+            totalPages: 0,
+            currentPage: 1,
+            scale: 1.2,
+            isNightMode: false,
+            fileName: '',
+            fileSize: 0,
+            zoomLevel: 100,
+            isSidebarOpen: false
+        };
+
+        // DOM Elements
+        const elements = {
+            uploadScreen: document.getElementById('uploadScreen'),
+            readerScreen: document.getElementById('readerScreen'),
+            fileInput: document.getElementById('fileInput'),
+            uploadBtn: document.getElementById('uploadBtn'),
+            pagesArea: document.getElementById('pagesArea'),
+            pagesContainer: document.getElementById('pagesContainer'),
+            bookTitle: document.getElementById('bookTitle'),
+            nightModeBtn: document.getElementById('nightModeBtn'),
+            menuBtn: document.getElementById('menuBtn'),
+            sidebarContainer: document.getElementById('sidebarContainer'),
+            sidebar: document.getElementById('sidebar'),
+            sidebarBackdrop: document.getElementById('sidebarBackdrop'),
+            closeSidebar: document.getElementById('closeSidebar'),
+            prevBtn: document.getElementById('prevBtn'),
+            nextBtn: document.getElementById('nextBtn'),
+            jumpBtn: document.getElementById('jumpBtn'),
+            loader: document.getElementById('loader'),
+            loadingText: document.getElementById('loadingText'),
+            currentPageStat: document.getElementById('currentPageStat'),
+            totalPagesStat: document.getElementById('totalPagesStat'),
+            zoomLevelStat: document.getElementById('zoomLevelStat'),
+            fileSizeStat: document.getElementById('fileSizeStat')
+        };
+
+        // Initialize App
+        function initApp() {
+            setupEventListeners();
+            setupSidebar();
+            console.log('App initialized successfully');
+        }
+
+        // Setup Event Listeners
+        function setupEventListeners() {
+            // File Upload
+            elements.uploadBtn.addEventListener('click', () => {
+                elements.fileInput.click();
+            });
+            
+            elements.fileInput.addEventListener('change', handleFileSelect);
+            
+            // Navigation
+            elements.prevBtn.addEventListener('click', goToPrevPage);
+            elements.nextBtn.addEventListener('click', goToNextPage);
+            elements.jumpBtn.addEventListener('click', showJumpDialog);
+            
+            // Night Mode
+            elements.nightModeBtn.addEventListener('click', toggleNightMode);
+            
+            // Sidebar Menu
+            elements.menuBtn.addEventListener('click', openSidebar);
+            elements.closeSidebar.addEventListener('click', closeSidebar);
+            elements.sidebarBackdrop.addEventListener('click', closeSidebar);
+            
+            // Keyboard Shortcuts
+            document.addEventListener('keydown', handleKeyboardShortcuts);
+        }
+
+        // Setup Sidebar Tools
+        function setupSidebar() {
+            console.log('Setting up sidebar tools...');
+            
+            // Theme Selection
+            document.querySelectorAll('.theme-btn').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    // Remove active class from all themes
+                    document.querySelectorAll('.theme-btn').forEach(b => {
+                        b.classList.remove('active');
+                    });
+                    
+                    // Add active class to clicked theme
+                    this.classList.add('active');
+                    
+                    // Apply theme
+                    const theme = this.dataset.theme;
+                    applyTheme(theme);
+                    
+                    showNotification(`تم تطبيق الثيم: ${theme}`);
+                });
+            });
+            
+            // Tools in Sidebar - FIXED
+            const tools = [
+                { id: 'zoomInMenuBtn', action: zoomIn },
+                { id: 'zoomOutMenuBtn', action: zoomOut },
+                { id: 'bookmarkMenuBtn', action: addBookmark },
+                { id: 'fullscreenMenuBtn', action: toggleFullscreen },
+                { id: 'savePageMenuBtn', action: saveCurrentPage },
+                { id: 'printMenuBtn', action: printBook }
+            ];
+            
+            tools.forEach(tool => {
+                const element = document.getElementById(tool.id);
+                if (element) {
+                    element.addEventListener('click', function(e) {
+                        e.stopPropagation(); // Prevent event bubbling
+                        console.log(`Tool clicked: ${tool.id}`);
+                        tool.action();
+                    });
+                } else {
+                    console.error(`Element not found: ${tool.id}`);
+                }
+            });
+            
+            console.log('Sidebar tools setup complete');
+        }
+
+        // Handle File Selection
+        async function handleFileSelect(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            
+            if (file.type !== 'application/pdf') {
+                showNotification('يرجى اختيار ملف PDF فقط');
+                return;
+            }
+            
+            showLoader(true, 'جاري تحميل الكتاب...');
+            
+            try {
+                const arrayBuffer = await file.arrayBuffer();
+                app.pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+                app.totalPages = app.pdf.numPages;
+                app.fileName = file.name;
+                app.fileSize = (file.size / (1024 * 1024)).toFixed(2);
+                
+                // Update UI
+                elements.bookTitle.textContent = app.fileName;
+                elements.totalPagesStat.textContent = app.totalPages;
+                elements.fileSizeStat.textContent = `${app.fileSize} MB`;
+                
+                // Switch to reader screen
+                elements.uploadScreen.style.display = 'none';
+                elements.readerScreen.style.display = 'flex';
+                
+                // Render first page
+                await renderPage(1);
+                
+                showNotification(`تم تحميل "${file.name}"`);
+                
+            } catch (error) {
+                console.error('Error loading PDF:', error);
+                showNotification('حدث خطأ في تحميل الملف');
+            } finally {
+                showLoader(false);
+            }
+        }
+
+        // Render Page
+        async function renderPage(pageNum) {
+            try {
+                const page = await app.pdf.getPage(pageNum);
+                const viewport = page.getViewport({ scale: app.scale });
+                
+                // Create page container
+                const pageContainer = document.createElement('div');
+                pageContainer.className = 'page-container';
+                pageContainer.id = `page-${pageNum}`;
+                
+                // Create canvas
+                const canvas = document.createElement('canvas');
+                canvas.className = 'page-canvas';
+                canvas.width = viewport.width;
+                canvas.height = viewport.height;
+                
+                // Create page number
+                const pageNumber = document.createElement('div');
+                pageNumber.className = 'page-number';
+                pageNumber.textContent = `الصفحة ${pageNum}`;
+                
+                // Assemble page
+                pageContainer.appendChild(canvas);
+                pageContainer.appendChild(pageNumber);
+                
+                // Clear container and add new page
+                elements.pagesContainer.innerHTML = '';
+                elements.pagesContainer.appendChild(pageContainer);
+                
+                // Render PDF content
+                const context = canvas.getContext('2d');
+                await page.render({
+                    canvasContext: context,
+                    viewport: viewport
+                }).promise;
+                
+                // Update current page
+                app.currentPage = pageNum;
+                elements.currentPageStat.textContent = pageNum;
+                
+            } catch (error) {
+                console.error('Error rendering page:', error);
+                elements.pagesContainer.innerHTML = `
+                    <div style="text-align: center; padding: 50px; color: #666;">
+                        <i class="fas fa-exclamation-triangle" style="font-size: 48px; margin-bottom: 20px;"></i>
+                        <h3>تعذر تحميل الصفحة</h3>
+                        <p>حاول اختيار ملف PDF آخر</p>
+                    </div>
+                `;
+            }
+        }
+
+        // Navigation Functions
+        function goToPrevPage() {
+            if (app.currentPage > 1) {
+                renderPage(app.currentPage - 1);
+                showNotification('الصفحة السابقة');
+            }
+        }
+
+        function goToNextPage() {
+            if (app.currentPage < app.totalPages) {
+                renderPage(app.currentPage + 1);
+                showNotification('الصفحة التالية');
+            }
+        }
+
+        function showJumpDialog() {
+            if (!app.pdf) return;
+            
+            const pageNum = prompt(`ادخل رقم الصفحة (1-${app.totalPages}):`, app.currentPage);
+            if (pageNum) {
+                const page = parseInt(pageNum);
+                if (!isNaN(page) && page >= 1 && page <= app.totalPages) {
+                    renderPage(page);
+                } else {
+                    showNotification('رقم الصفحة غير صحيح');
+                }
+            }
+        }
+
+        // Zoom Functions
+        function zoomIn() {
+            if (app.scale < 3) {
+                app.scale += 0.2;
+                app.zoomLevel += 10;
+                elements.zoomLevelStat.textContent = `${app.zoomLevel}%`;
+                renderPage(app.currentPage);
+                showNotification(`تم التكبير إلى ${app.zoomLevel}%`);
+            }
+        }
+
+        function zoomOut() {
+            if (app.scale > 0.5) {
+                app.scale -= 0.2;
+                app.zoomLevel -= 10;
+                elements.zoomLevelStat.textContent = `${app.zoomLevel}%`;
+                renderPage(app.currentPage);
+                showNotification(`تم التصغير إلى ${app.zoomLevel}%`);
+            }
+        }
+
+        // Theme Functions
+        function applyTheme(themeName) {
+            // Remove all theme classes
+            document.body.classList.remove('night-mode');
+            
+            // Apply selected theme
+            if (themeName === 'dark') {
+                document.body.classList.add('night-mode');
+                elements.nightModeBtn.innerHTML = '<i class="fas fa-sun"></i>';
+            } else {
+                elements.nightModeBtn.innerHTML = '<i class="fas fa-moon"></i>';
+            }
+            
+            // Store theme preference
+            localStorage.setItem('pdfTheme', themeName);
+        }
+
+        function toggleNightMode() {
+            app.isNightMode = !app.isNightMode;
+            
+            if (app.isNightMode) {
+                document.body.classList.add('night-mode');
+                elements.nightModeBtn.innerHTML = '<i class="fas fa-sun"></i>';
+                showNotification('تم تفعيل الوضع الليلي');
+            } else {
+                document.body.classList.remove('night-mode');
+                elements.nightModeBtn.innerHTML = '<i class="fas fa-moon"></i>';
+                showNotification('تم تعطيل الوضع الليلي');
+            }
+            
+            localStorage.setItem('nightMode', app.isNightMode);
+        }
+
+        // Bookmark Function
+        function addBookmark() {
+            if (!app.pdf) {
+                showNotification('لا يوجد كتاب مفتوح');
+                return;
+            }
+            
+            const bookmarks = JSON.parse(localStorage.getItem('pdfBookmarks') || '[]');
+            const bookmark = {
+                page: app.currentPage,
+                title: app.fileName,
+                date: new Date().toLocaleString('ar-SA'),
+                file: app.fileName
+            };
+            
+            bookmarks.push(bookmark);
+            localStorage.setItem('pdfBookmarks', JSON.stringify(bookmarks));
+            
+            showNotification(`تم إضافة علامة للصفحة ${app.currentPage}`);
+            closeSidebar();
+        }
+
+        // Save Page Function
+        function saveCurrentPage() {
+            if (!app.pdf) {
+                showNotification('لا يوجد كتاب مفتوح');
+                return;
+            }
+            
+            showLoader(true, 'جاري حفظ الصفحة...');
+            
+            setTimeout(() => {
+                const canvas = document.querySelector('.page-canvas');
+                if (canvas) {
+                    const link = document.createElement('a');
+                    link.download = `صفحة_${app.currentPage}_${app.fileName}.png`;
+                    link.href = canvas.toDataURL('image/png');
+                    link.click();
+                    showNotification(`تم حفظ الصفحة ${app.currentPage}`);
+                }
+                showLoader(false);
+                closeSidebar();
+            }, 1000);
+        }
+
+        // Print Function
+        function printBook() {
+            if (!app.pdf) {
+                showNotification('لا يوجد كتاب مفتوح');
+                return;
+            }
+            
+            const printContent = document.querySelector('.page-container').cloneNode(true);
+            const printWindow = window.open('', '_blank');
+            printWindow.document.write(`
+                <html dir="rtl">
+                <head>
+                    <title>طباعة الصفحة ${app.currentPage}</title>
+                    <style>
+                        body { margin: 0; padding: 20px; }
+                        img { max-width: 100%; height: auto; }
+                    </style>
+                </head>
+                <body>
+                    ${printContent.innerHTML}
+                </body>
+                </html>
+            `);
+            printWindow.document.close();
+            printWindow.focus();
+            printWindow.print();
+            printWindow.close();
+            
+            closeSidebar();
+        }
+
+        // Fullscreen Function
+        function toggleFullscreen() {
+            if (!document.fullscreenElement) {
+                document.documentElement.requestFullscreen().catch(err => {
+                    console.error('Error entering fullscreen:', err);
+                });
+            } else {
+                document.exitFullscreen();
+            }
+            
+            closeSidebar();
+        }
+
+        // Sidebar Functions
+        function openSidebar() {
+            elements.sidebarContainer.style.display = 'block';
+            app.isSidebarOpen = true;
+            
+            // Update stats
+            elements.currentPageStat.textContent = app.currentPage;
+            elements.totalPagesStat.textContent = app.totalPages;
+            elements.zoomLevelStat.textContent = `${app.zoomLevel}%`;
+            elements.fileSizeStat.textContent = `${app.fileSize} MB`;
+            
+            console.log('Sidebar opened');
+        }
+
+        function closeSidebar() {
+            elements.sidebarContainer.style.display = 'none';
+            app.isSidebarOpen = false;
+            console.log('Sidebar closed');
+        }
+
+        // Show/Hide Loader
+        function showLoader(show, message = 'جاري التحميل...') {
+            if (show) {
+                elements.loader.style.display = 'flex';
+                elements.loadingText.textContent = message;
+            } else {
+                elements.loader.style.display = 'none';
+            }
+        }
+
+        // Show Notification
+        function showNotification(message) {
+            // Remove existing notification
+            const existingNotification = document.querySelector('.notification');
+            if (existingNotification) {
+                existingNotification.remove();
+            }
+            
+            // Create new notification
+            const notification = document.createElement('div');
+            notification.className = 'notification';
+            notification.textContent = message;
+            
+            document.body.appendChild(notification);
+            
+            // Remove after 3 seconds
+            setTimeout(() => {
+                if (notification.parentNode) {
+                    notification.remove();
+                }
+            }, 3000);
+        }
+
+        // Keyboard Shortcuts
+        function handleKeyboardShortcuts(e) {
+            if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+            
+            switch(e.key) {
+                case 'ArrowLeft':
+                    goToNextPage();
+                    break;
+                case 'ArrowRight':
+                    goToPrevPage();
+                    break;
+                case '+':
+                case '=':
+                    if (e.ctrlKey) zoomIn();
+                    break;
+                case '-':
+                    if (e.ctrlKey) zoomOut();
+                    break;
+                case 'Escape':
+                    if (app.isSidebarOpen) closeSidebar();
+                    break;
+            }
+        }
+
+        // Load saved preferences
+        function loadPreferences() {
+            const savedTheme = localStorage.getItem('pdfTheme');
+            if (savedTheme) {
+                applyTheme(savedTheme);
+            }
+            
+            const nightMode = localStorage.getItem('nightMode');
+            if (nightMode === 'true') {
+                toggleNightMode();
+            }
+        }
+
+        // Initialize app on load
+        document.addEventListener('DOMContentLoaded', function() {
+            initApp();
+            loadPreferences();
+            
+            // For demo purposes, show a sample notification
+            setTimeout(() => {
+                showNotification('مرحباً! يمكنك تجربة جميع أدوات القائمة الجانبية');
+            }, 1000);
+        });
+    </script>
+</body>
+</html>
